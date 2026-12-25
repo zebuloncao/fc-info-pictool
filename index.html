@@ -574,10 +574,23 @@
           </div>
         </div>
 
-        <!-- 2. Source -->
+        <!-- 2. Card Type -->
         <div class="card">
           <div class="section-head">
-            <span class="section-title">2. 爆料来源</span>
+            <span class="section-title">2. 类型</span>
+            <button type="button" id="btnTypeAppendMode" class="mini-btn" style="padding: 4px 9px;">拼接模式：关</button>
+          </div>
+          <div class="chip-wrap" id="typeChips"></div>
+          <div class="input-row">
+            <input type="text" id="typeInput" class="text-input" placeholder="输入或点选类型，如 卡池" value="卡池" />
+            <button type="button" id="btnSaveTypePreset" class="mini-btn">存为常用</button>
+          </div>
+        </div>
+
+        <!-- 3. Source -->
+        <div class="card">
+          <div class="section-head">
+            <span class="section-title">3. 爆料来源</span>
             <button type="button" id="btnAppendMode" class="mini-btn" style="padding: 4px 9px;">拼接模式：关</button>
           </div>
           <div class="chip-wrap" id="sourceChips"></div>
@@ -590,7 +603,7 @@
         <!-- 3. Reliability -->
         <div class="card">
           <div class="section-head">
-            <span class="section-title">3. 可信度</span>
+            <span class="section-title">4. 可信度</span>
             <span class="section-sub">选中常用来源会自动匹配</span>
           </div>
           <div class="chip-wrap" id="tierChips"></div>
@@ -615,7 +628,7 @@
           <div class="adv-body">
             <div class="adv-row">
               <span>顶栏高度比例</span>
-              <input type="range" id="barScaleRange" class="range-input" min="10" max="24" step="0.5" value="15.5" />
+              <input type="range" id="barScaleRange" class="range-input" min="14" max="28" step="0.5" value="19.5" />
             </div>
             <div class="adv-row">
               <span>品牌文字</span>
@@ -639,6 +652,9 @@
   <script>
     (function () {
       const STORAGE_KEY = "fc_info_annotator_presets_v2";
+      const TYPE_STORAGE_KEY = "fc_info_annotator_types_v1";
+
+      const DEFAULT_TYPES = ["卡池", "SBC", "任务", "代币商店", "赛季奖励", "待确认"];
 
       const DEFAULT_SOURCES = [
         { name: "FutSheriff", defaultTier: "很高" },
@@ -682,11 +698,20 @@
         customSources = [];
       }
 
+      let customTypes = [];
+      try {
+        const savedTypes = localStorage.getItem(TYPE_STORAGE_KEY);
+        if (savedTypes) customTypes = JSON.parse(savedTypes);
+      } catch (e) {
+        customTypes = [];
+      }
+
       const state = {
         items: [],
         activeIndex: 0,
         appendMode: false,
-        barScalePct: 15.5,
+        typeAppendMode: false,
+        barScalePct: 19.5,
         brandText: "FC INFO",
         logoImg: null
       };
@@ -702,6 +727,10 @@
         sizeBadge: document.getElementById("sizeBadge"),
         thumbStrip: document.getElementById("thumbStrip"),
         statusGrid: document.getElementById("statusGrid"),
+        typeChips: document.getElementById("typeChips"),
+        typeInput: document.getElementById("typeInput"),
+        btnTypeAppendMode: document.getElementById("btnTypeAppendMode"),
+        btnSaveTypePreset: document.getElementById("btnSaveTypePreset"),
         sourceChips: document.getElementById("sourceChips"),
         sourceInput: document.getElementById("sourceInput"),
         btnAppendMode: document.getElementById("btnAppendMode"),
@@ -726,6 +755,35 @@
 
       function currentItem() {
         return state.items[state.activeIndex];
+      }
+
+      function allTypes() {
+        return [...DEFAULT_TYPES, ...customTypes];
+      }
+
+      function renderTypeChips() {
+        const cur = currentItem();
+        const curType = cur ? cur.type : "";
+        el.typeChips.innerHTML = "";
+        allTypes().forEach((tName) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "chip" + (curType === tName ? " selected" : "");
+          btn.textContent = tName;
+          btn.addEventListener("click", () => {
+            const item = currentItem();
+            if (!item) return;
+            if (state.typeAppendMode && item.type.trim() && !item.type.includes(tName)) {
+              item.type = item.type.trim() + "或" + tName;
+            } else {
+              item.type = tName;
+            }
+            el.typeInput.value = item.type;
+            syncControls();
+            renderCanvas();
+          });
+          el.typeChips.appendChild(btn);
+        });
       }
 
       function allSources() {
@@ -817,7 +875,9 @@
           }
         });
 
+        el.typeInput.value = item.type;
         el.sourceInput.value = item.source;
+        renderTypeChips();
         renderSourceChips();
         renderTierChips();
       }
@@ -854,6 +914,8 @@
         const H = Math.round(img.naturalHeight * scale);
 
         const barH = Math.round(W * (state.barScalePct / 100));
+        const accentH = Math.max(5, Math.round(barH * 0.03));
+        const usableH = barH - accentH;
         const totalH = barH + H;
 
         canvas.width = W;
@@ -869,33 +931,31 @@
         // 2. Original image below top bar (0% occlusion)
         ctx.drawImage(img, 0, barH, W, H);
 
-        // 3. Left Hero Status Block (~26% of width)
-        const heroW = Math.round(W * 0.26);
+        // 3. Left Hero Status Block (25% width, balanced for taller 3-line header)
+        const heroW = Math.round(W * 0.27);
         ctx.fillStyle = st.bg;
         ctx.fillRect(0, 0, heroW, barH);
 
         // Bottom accent strip across full width
-        const accentH = Math.max(5, Math.round(barH * 0.032));
         ctx.fillStyle = st.accent;
         ctx.fillRect(0, barH - accentH, W, accentH);
 
-        // Hero status text: larger main title, smaller crisp subtitle
-        const usableH = barH - accentH;
+        // Hero status text
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
 
-        const heroMainSize = fitFontSize(ctx, st.main, heroW - 24, Math.round(usableH * 0.30), 20, "800");
+        const heroMainSize = fitFontSize(ctx, st.main, heroW - 26, Math.round(usableH * 0.245), 20, "800");
         ctx.font = `800 ${heroMainSize}px -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans CJK SC", sans-serif`;
         ctx.fillStyle = "#ffffff";
-        ctx.fillText(st.main, heroW / 2, usableH * 0.36);
+        ctx.fillText(st.main, heroW / 2, usableH * 0.37);
 
-        const heroSubSize = fitFontSize(ctx, st.sub, heroW - 24, Math.round(usableH * 0.155), 13, "700");
+        const heroSubSize = fitFontSize(ctx, st.sub, heroW - 24, Math.round(usableH * 0.125), 13, "700");
         ctx.font = `700 ${heroSubSize}px -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans CJK SC", sans-serif`;
-        ctx.fillStyle = "rgba(255, 255, 255, 0.85)";
-        ctx.fillText(st.sub, heroW / 2, usableH * 0.73);
+        ctx.fillStyle = "rgba(255, 255, 255, 0.88)";
+        ctx.fillText(st.sub, heroW / 2, usableH * 0.70);
 
-        // 4. Right Brand Block ([Real Logo] + FC INFO)
-        const brandZoneW = Math.round(W * 0.23);
+        // 4. Right Brand Block (21% width — balanced & airy alongside taller 3-line middle)
+        const brandZoneW = Math.round(W * 0.20);
         const divX = W - brandZoneW;
 
         ctx.strokeStyle = "rgba(255, 255, 255, 0.16)";
@@ -905,13 +965,13 @@
         ctx.lineTo(divX, Math.round(usableH * 0.82));
         ctx.stroke();
 
-        const logoSize = Math.round(Math.min(usableH * 0.32, brandZoneW * 0.22));
+        const logoSize = Math.round(Math.min(usableH * 0.195, brandZoneW * 0.175));
         const brandStr = (state.brandText || "FC INFO").trim();
-        const brandFontMax = Math.round(Math.min(usableH * 0.24, brandZoneW * 0.19));
-        const brandFont = fitFontSize(ctx, brandStr, brandZoneW - logoSize - 34, brandFontMax, 15, "800");
+        const brandFontMax = Math.round(Math.min(usableH * 0.138, brandZoneW * 0.138));
+        const brandFont = fitFontSize(ctx, brandStr, brandZoneW - logoSize - 34, brandFontMax, 13, "800");
         ctx.font = `800 ${brandFont}px -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans CJK SC", sans-serif`;
         const brandTxtW = ctx.measureText(brandStr).width;
-        const gapLogo = Math.round(W * 0.013);
+        const gapLogo = Math.round(W * 0.009);
         const totalBrandW = logoSize + gapLogo + brandTxtW;
         const bx = divX + (brandZoneW - totalBrandW) / 2;
         const by = (usableH - logoSize) / 2;
@@ -934,40 +994,54 @@
         ctx.fillStyle = "#ffffff";
         ctx.fillText(brandStr, bx + logoSize + gapLogo, usableH / 2 + 1);
 
-        // 5. Middle Two-Line Metadata (Source + Reliability)
+        // 5. Middle Three-Line Metadata (54% width, generous height & crisp large typography)
         const midPadX = Math.round(W * 0.026);
         const mx = heroW + midPadX;
         const midMaxW = divX - mx - midPadX;
 
-        const lblSize = Math.round(Math.min(usableH * 0.17, W * 0.032));
-        const valMaxSize = Math.round(Math.min(usableH * 0.20, W * 0.036));
+        const lblSize = Math.round(Math.min(usableH * 0.145, W * 0.029));
+        const valMaxSize = Math.round(Math.min(usableH * 0.168, W * 0.033));
 
-        // Line 1: Source
-        const y1 = usableH * 0.34;
+        // Line 1: Type (Highlighted sky-blue bold)
+        const y1 = usableH * 0.22;
+        ctx.font = `500 ${lblSize}px -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans CJK SC", sans-serif`;
+        ctx.fillStyle = "#9ca3af";
+        const typeLbl = "类型：";
+        const typeLblW = ctx.measureText(typeLbl).width;
+        ctx.fillText(typeLbl, mx, y1);
+
+        const typeVal = (item.type || "").trim() || "待确认";
+        const typeValSize = fitFontSize(ctx, typeVal, Math.max(80, midMaxW - typeLblW), valMaxSize, 14, "800");
+        ctx.font = `800 ${typeValSize}px -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans CJK SC", sans-serif`;
+        ctx.fillStyle = "#7dd3fc";
+        ctx.fillText(typeVal, mx + typeLblW, y1);
+
+        // Line 2: Source
+        const y2 = usableH * 0.50;
         ctx.font = `500 ${lblSize}px -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans CJK SC", sans-serif`;
         ctx.fillStyle = "#9ca3af";
         const srcLbl = "来源：";
         const srcLblW = ctx.measureText(srcLbl).width;
-        ctx.fillText(srcLbl, mx, y1);
+        ctx.fillText(srcLbl, mx, y2);
 
         const srcVal = item.source.trim() || "未填写";
         const srcValSize = fitFontSize(ctx, srcVal, Math.max(80, midMaxW - srcLblW), valMaxSize, 14, "700");
         ctx.font = `700 ${srcValSize}px -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans CJK SC", sans-serif`;
         ctx.fillStyle = "#ffffff";
-        ctx.fillText(srcVal, mx + srcLblW, y1);
+        ctx.fillText(srcVal, mx + srcLblW, y2);
 
-        // Line 2: Reliability
-        const y2 = usableH * 0.68;
+        // Line 3: Reliability
+        const y3 = usableH * 0.78;
         ctx.font = `500 ${lblSize}px -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans CJK SC", sans-serif`;
         ctx.fillStyle = "#9ca3af";
         const tierLbl = "可信度：";
         const tierLblW = ctx.measureText(tierLbl).width;
-        ctx.fillText(tierLbl, mx, y2);
+        ctx.fillText(tierLbl, mx, y3);
 
         const tierValSize = fitFontSize(ctx, item.tier, Math.max(80, midMaxW - tierLblW), valMaxSize, 14, "700");
         ctx.font = `700 ${tierValSize}px -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans CJK SC", sans-serif`;
         ctx.fillStyle = tierMeta.color;
-        ctx.fillText(item.tier, mx + tierLblW, y2);
+        ctx.fillText(item.tier, mx + tierLblW, y3);
 
         return canvas;
       }
@@ -1007,6 +1081,7 @@
             srcUrl: url,
             imgObj,
             status: prev ? prev.status : "pred",
+            type: prev ? prev.type : "卡池",
             source: prev ? prev.source : "FutSheriff",
             tier: prev ? prev.tier : "很高"
           }
@@ -1032,6 +1107,7 @@
             srcUrl: url,
             imgObj,
             status: prev ? prev.status : "pred",
+            type: prev ? prev.type : "卡池",
             source: prev ? prev.source : "FutSheriff",
             tier: prev ? prev.tier : "很高"
           });
@@ -1116,6 +1192,38 @@
         });
       });
 
+      el.typeInput.addEventListener("input", () => {
+        const item = currentItem();
+        if (!item) return;
+        item.type = el.typeInput.value;
+        renderTypeChips();
+        renderCanvas();
+      });
+
+      el.btnTypeAppendMode.addEventListener("click", () => {
+        state.typeAppendMode = !state.typeAppendMode;
+        el.btnTypeAppendMode.textContent = state.typeAppendMode ? "拼接模式：开 (或)" : "拼接模式：关";
+        el.btnTypeAppendMode.classList.toggle("active", state.typeAppendMode);
+      });
+
+      el.btnSaveTypePreset.addEventListener("click", () => {
+        const val = el.typeInput.value.trim();
+        if (!val) {
+          showToast("请先输入类型名称");
+          return;
+        }
+        if (allTypes().includes(val)) {
+          showToast("该类型已在常用列表中");
+          return;
+        }
+        customTypes.push(val);
+        try {
+          localStorage.setItem(TYPE_STORAGE_KEY, JSON.stringify(customTypes));
+        } catch (e) {}
+        renderTypeChips();
+        showToast(`已保存常用类型：${val}`);
+      });
+
       el.sourceInput.addEventListener("input", () => {
         const item = currentItem();
         if (!item) return;
@@ -1158,6 +1266,7 @@
         }
         state.items.forEach((it) => {
           it.status = cur.status;
+          it.type = cur.type;
           it.source = cur.source;
           it.tier = cur.tier;
         });
@@ -1210,6 +1319,7 @@
             srcUrl: "",
             imgObj: null,
             status: "pred",
+            type: "卡池",
             source: "FutSheriff",
             tier: "很高"
           }
