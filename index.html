@@ -954,45 +954,51 @@
         ctx.fillStyle = "rgba(255, 255, 255, 0.88)";
         ctx.fillText(st.sub, heroW / 2, usableH * 0.70);
 
-        // 4. Right Brand Block (21% width — balanced & airy alongside taller 3-line middle)
+        // 4. Right Brand Block (20% width — vertical stacked style matching FC INFO daily cards)
         const brandZoneW = Math.round(W * 0.20);
         const divX = W - brandZoneW;
 
-        ctx.strokeStyle = "rgba(255, 255, 255, 0.16)";
+        ctx.strokeStyle = "rgba(255, 255, 255, 0.14)";
         ctx.lineWidth = Math.max(2, Math.round(W * 0.002));
         ctx.beginPath();
         ctx.moveTo(divX, Math.round(usableH * 0.18));
         ctx.lineTo(divX, Math.round(usableH * 0.82));
         ctx.stroke();
 
-        const logoSize = Math.round(Math.min(usableH * 0.195, brandZoneW * 0.175));
+        const brandCenterX = divX + brandZoneW / 2;
+        const logoSize = Math.round(Math.min(usableH * 0.46, brandZoneW * 0.44));
         const brandStr = (state.brandText || "FC INFO").trim();
-        const brandFontMax = Math.round(Math.min(usableH * 0.138, brandZoneW * 0.138));
-        const brandFont = fitFontSize(ctx, brandStr, brandZoneW - logoSize - 34, brandFontMax, 13, "800");
-        ctx.font = `800 ${brandFont}px -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans CJK SC", sans-serif`;
-        const brandTxtW = ctx.measureText(brandStr).width;
-        const gapLogo = Math.round(W * 0.009);
-        const totalBrandW = logoSize + gapLogo + brandTxtW;
-        const bx = divX + (brandZoneW - totalBrandW) / 2;
-        const by = (usableH - logoSize) / 2;
+        const brandFont = Math.max(12, Math.round(logoSize * 0.235));
+        const tracking = Math.max(1.5, Math.round(brandFont * 0.14));
+        const gapY = Math.round(logoSize * 0.18);
+        const stackH = logoSize + gapY + brandFont;
+        const logoX = Math.round(brandCenterX - logoSize / 2);
+        const logoY = Math.round((usableH - stackH) / 2);
 
         if (state.logoImg && state.logoImg.complete && state.logoImg.naturalWidth > 0) {
           ctx.save();
-          drawRoundedRect(ctx, bx, by, logoSize, logoSize, Math.round(logoSize * 0.2));
+          drawRoundedRect(ctx, logoX, logoY, logoSize, logoSize, Math.round(logoSize * 0.22));
           ctx.clip();
-          ctx.drawImage(state.logoImg, bx, by, logoSize, logoSize);
+          ctx.drawImage(state.logoImg, logoX, logoY, logoSize, logoSize);
           ctx.restore();
-
-          ctx.strokeStyle = "rgba(255, 255, 255, 0.25)";
-          ctx.lineWidth = 1.5;
-          drawRoundedRect(ctx, bx, by, logoSize, logoSize, Math.round(logoSize * 0.2));
-          ctx.stroke();
         }
 
-        ctx.textAlign = "left";
-        ctx.textBaseline = "middle";
+        // Draw wide-tracked bold white brand text centered under the logo (Safari-safe)
+        ctx.font = `800 ${brandFont}px ui-monospace, "SF Mono", Menlo, -apple-system, BlinkMacSystemFont, sans-serif`;
         ctx.fillStyle = "#ffffff";
-        ctx.fillText(brandStr, bx + logoSize + gapLogo, usableH / 2 + 1);
+        ctx.textBaseline = "middle";
+        ctx.textAlign = "left";
+        const chars = Array.from(brandStr);
+        let totalTextW = 0;
+        chars.forEach((ch, idx) => {
+          totalTextW += ctx.measureText(ch).width + (idx < chars.length - 1 ? tracking : 0);
+        });
+        let curTx = brandCenterX - totalTextW / 2;
+        const textCenterY = logoY + logoSize + gapY + brandFont * 0.5;
+        chars.forEach((ch) => {
+          ctx.fillText(ch, curTx, textCenterY);
+          curTx += ctx.measureText(ch).width + tracking;
+        });
 
         // 5. Middle Three-Line Metadata (54% width, generous height & crisp large typography)
         const midPadX = Math.round(W * 0.026);
