@@ -1401,6 +1401,59 @@
         e.target.value = "";
       });
 
+      // Load image passed from iOS Shortcuts via URL hash: #img=<base64>
+      async function loadImageFromHash() {
+        const hash = window.location.hash || "";
+        const match = hash.match(/(?:^#|&)img=([^&]+)/);
+        if (!match || !match[1]) return false;
+
+        let raw = match[1];
+        try {
+          raw = decodeURIComponent(raw);
+        } catch (e) {}
+        raw = raw.replace(/[\r\n\s]+/g, "");
+        if (!raw) return false;
+
+        let dataUrl = raw;
+        if (!raw.startsWith("data:image/")) {
+          const b64 = raw.replace(/-/g, "+").replace(/_/g, "/");
+          let mime = "image/jpeg";
+          if (b64.startsWith("iVBOR")) mime = "image/png";
+          else if (b64.startsWith("UklGR")) mime = "image/webp";
+          else if (b64.startsWith("R0lGO")) mime = "image/gif";
+          dataUrl = `data:${mime};base64,${b64}`;
+        }
+
+        try {
+          const prev = currentItem();
+          const imgObj = await loadImageFromUrl(dataUrl);
+          state.items = [
+            {
+              name: "shortcut_leak",
+              srcUrl: dataUrl,
+              imgObj,
+              status: prev ? prev.status : "pred",
+              type: prev ? prev.type : "卡池",
+              source: prev ? prev.source : "FutSheriff",
+              tier: prev ? prev.tier : "很高"
+            }
+          ];
+          state.activeIndex = 0;
+          syncControls();
+          renderThumbs();
+          renderCanvas();
+          showToast("已通过快捷指令自动载入图片");
+          return true;
+        } catch (e) {
+          showToast("快捷指令传图失败，请确认图片已转为 JPEG 且 Base64 无换行");
+          return false;
+        } finally {
+          try {
+            history.replaceState(null, "", window.location.pathname + window.location.search);
+          } catch (e) {}
+        }
+      }
+
       // Init with embedded real logo (or remembered custom logo) and saved settings
       async function init() {
         syncAdvancedControls();
@@ -1426,8 +1479,12 @@
         syncControls();
         renderThumbs();
         renderCanvas();
+        await loadImageFromHash();
       }
 
+      window.addEventListener("hashchange", () => {
+        loadImageFromHash();
+      });
       window.addEventListener("load", init);
     })();
   </script>
