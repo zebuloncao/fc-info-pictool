@@ -483,8 +483,34 @@
     }
 
     .range-input {
-      width: 140px;
+      width: 130px;
       accent-color: var(--accent);
+    }
+
+    .seg-toggle {
+      display: inline-flex;
+      background: #0c111b;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 9px;
+      padding: 2px;
+      gap: 2px;
+    }
+
+    .seg-btn {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 6px 11px;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: all 0.12s ease;
+    }
+
+    .seg-btn.active {
+      background: rgba(16, 185, 129, 0.24);
+      color: #6ee7b7;
     }
 
     /* Toast */
@@ -627,8 +653,15 @@
           </summary>
           <div class="adv-body">
             <div class="adv-row">
-              <span>顶栏高度比例</span>
-              <input type="range" id="barScaleRange" class="range-input" min="14" max="28" step="0.5" value="19.5" />
+              <span>顶栏方式</span>
+              <div class="seg-toggle" id="barModeToggle">
+                <button type="button" class="seg-btn active" data-mode="extend">添加（外扩）</button>
+                <button type="button" class="seg-btn" data-mode="overlay">覆盖原图</button>
+              </div>
+            </div>
+            <div class="adv-row">
+              <span>顶栏高度比例 <b id="barScaleVal" style="color: #6ee7b7; font-weight: 700;">19.5%</b></span>
+              <input type="range" id="barScaleRange" class="range-input" min="10" max="50" step="0.5" value="19.5" />
             </div>
             <div class="adv-row">
               <span>品牌文字</span>
@@ -653,6 +686,7 @@
     (function () {
       const STORAGE_KEY = "fc_info_annotator_presets_v2";
       const TYPE_STORAGE_KEY = "fc_info_annotator_types_v1";
+      const SETTINGS_KEY = "fc_info_annotator_settings_v1";
 
       const DEFAULT_TYPES = ["卡池", "SBC", "任务", "代币商店", "赛季奖励", "待确认"];
 
@@ -706,15 +740,36 @@
         customTypes = [];
       }
 
+      let savedSettings = {};
+      try {
+        const rawSet = localStorage.getItem(SETTINGS_KEY);
+        if (rawSet) savedSettings = JSON.parse(rawSet) || {};
+      } catch (e) {
+        savedSettings = {};
+      }
+
       const state = {
         items: [],
         activeIndex: 0,
         appendMode: false,
         typeAppendMode: false,
-        barScalePct: 19.5,
-        brandText: "FC INFO",
+        barMode: savedSettings.barMode === "overlay" ? "overlay" : "extend",
+        barScalePct: typeof savedSettings.barScalePct === "number" ? savedSettings.barScalePct : 19.5,
+        brandText: typeof savedSettings.brandText === "string" ? savedSettings.brandText : "FC INFO",
+        customLogoDataUrl: typeof savedSettings.customLogoDataUrl === "string" ? savedSettings.customLogoDataUrl : "",
         logoImg: null
       };
+
+      function persistSettings() {
+        try {
+          localStorage.setItem(SETTINGS_KEY, JSON.stringify({
+            barMode: state.barMode,
+            barScalePct: state.barScalePct,
+            brandText: state.brandText,
+            customLogoDataUrl: state.customLogoDataUrl
+          }));
+        } catch (e) {}
+      }
 
       const el = {
         headerLogo: document.getElementById("headerLogo"),
@@ -738,6 +793,8 @@
         tierChips: document.getElementById("tierChips"),
         btnDownload: document.getElementById("btnDownload"),
         btnApplyAll: document.getElementById("btnApplyAll"),
+        barModeToggle: document.getElementById("barModeToggle"),
+        barScaleVal: document.getElementById("barScaleVal"),
         barScaleRange: document.getElementById("barScaleRange"),
         brandInput: document.getElementById("brandInput"),
         btnChangeLogo: document.getElementById("btnChangeLogo"),
@@ -916,7 +973,8 @@
         const barH = Math.round(W * (state.barScalePct / 100));
         const accentH = Math.max(5, Math.round(barH * 0.03));
         const usableH = barH - accentH;
-        const totalH = barH + H;
+        const isOverlay = state.barMode === "overlay";
+        const totalH = isOverlay ? H : barH + H;
 
         canvas.width = W;
         canvas.height = totalH;
@@ -924,12 +982,12 @@
         const st = STATUS_MAP[item.status] || STATUS_MAP.pred;
         const tierMeta = TIER_OPTIONS.find((t) => t.label === item.tier) || { color: "#6ee7b7" };
 
-        // 1. Dark top bar background
+        // 1. Draw original image first (at y=0 for overlay, or y=barH for extend)
+        ctx.drawImage(img, 0, isOverlay ? 0 : barH, W, H);
+
+        // 2. Dark top bar background (either above image or covering top of image)
         ctx.fillStyle = "#111827";
         ctx.fillRect(0, 0, W, barH);
-
-        // 2. Original image below top bar (0% occlusion)
-        ctx.drawImage(img, 0, barH, W, H);
 
         // 3. Left Hero Status Block (25% width, balanced for taller 3-line header)
         const heroW = Math.round(W * 0.27);
@@ -944,12 +1002,12 @@
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
 
-        const heroMainSize = fitFontSize(ctx, st.main, heroW - 26, Math.round(usableH * 0.245), 20, "800");
+        const heroMainSize = fitFontSize(ctx, st.main, heroW - 26, Math.round(usableH * 0.245), 14, "800");
         ctx.font = `800 ${heroMainSize}px -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans CJK SC", sans-serif`;
         ctx.fillStyle = "#ffffff";
         ctx.fillText(st.main, heroW / 2, usableH * 0.37);
 
-        const heroSubSize = fitFontSize(ctx, st.sub, heroW - 24, Math.round(usableH * 0.125), 13, "700");
+        const heroSubSize = fitFontSize(ctx, st.sub, heroW - 24, Math.round(usableH * 0.125), 10, "700");
         ctx.font = `700 ${heroSubSize}px -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans CJK SC", sans-serif`;
         ctx.fillStyle = "rgba(255, 255, 255, 0.88)";
         ctx.fillText(st.sub, heroW / 2, usableH * 0.70);
@@ -1291,13 +1349,34 @@
         showToast("已开始下载 PNG 成品图");
       });
 
+      function syncAdvancedControls() {
+        el.barModeToggle.querySelectorAll(".seg-btn").forEach((b) => {
+          b.classList.toggle("active", b.dataset.mode === state.barMode);
+        });
+        el.barScaleRange.value = String(state.barScalePct);
+        el.barScaleVal.textContent = `${state.barScalePct}%`;
+        el.brandInput.value = state.brandText;
+      }
+
+      el.barModeToggle.querySelectorAll(".seg-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.barMode = btn.dataset.mode === "overlay" ? "overlay" : "extend";
+          syncAdvancedControls();
+          persistSettings();
+          renderCanvas();
+        });
+      });
+
       el.barScaleRange.addEventListener("input", () => {
         state.barScalePct = parseFloat(el.barScaleRange.value);
+        el.barScaleVal.textContent = `${state.barScalePct}%`;
+        persistSettings();
         renderCanvas();
       });
 
       el.brandInput.addEventListener("input", () => {
         state.brandText = el.brandInput.value;
+        persistSettings();
         renderCanvas();
       });
 
@@ -1306,16 +1385,29 @@
         const f = e.target.files[0];
         if (!f) return;
         const url = URL.createObjectURL(f);
-        state.logoImg = await loadImageFromUrl(url);
-        el.headerLogo.src = url;
+        const loaded = await loadImageFromUrl(url);
+        // Compress custom logo to 200x200 data URL so it persists cleanly in localStorage
+        const tmp = document.createElement("canvas");
+        tmp.width = 200;
+        tmp.height = 200;
+        tmp.getContext("2d").drawImage(loaded, 0, 0, 200, 200);
+        const dataUrl = tmp.toDataURL("image/png");
+        state.customLogoDataUrl = dataUrl;
+        state.logoImg = await loadImageFromUrl(dataUrl);
+        el.headerLogo.src = dataUrl;
+        persistSettings();
         renderCanvas();
-        showToast("已更换自定义 Logo");
+        showToast("已更换并记住自定义 Logo");
         e.target.value = "";
       });
 
-      // Init with embedded real logo and lightweight ready state
+      // Init with embedded real logo (or remembered custom logo) and saved settings
       async function init() {
+        syncAdvancedControls();
         try {
+          if (state.customLogoDataUrl) {
+            el.headerLogo.src = state.customLogoDataUrl;
+          }
           state.logoImg = await loadImageFromUrl(el.headerLogo.src);
         } catch (e) {}
         // Pre-initialize default metadata so buttons highlight cleanly before first image
