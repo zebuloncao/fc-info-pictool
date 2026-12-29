@@ -43,7 +43,7 @@
     .app {
       max-width: 1080px;
       margin: 0 auto;
-      padding: calc(14px + env(safe-area-inset-top, 0px)) 14px calc(24px + env(safe-area-inset-bottom, 0px));
+      padding: calc(14px + env(safe-area-inset-top, 0px)) 14px calc(96px + env(safe-area-inset-bottom, 0px));
     }
 
     /* Header */
@@ -397,80 +397,72 @@
       color: #bae6fd;
     }
 
-    /* Export bar */
-    .action-grid {
+    /* Floating bottom action bar (show on scroll up, hide on scroll down) */
+    .floating-bar {
+      position: fixed;
+      left: 50%;
+      bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+      transform: translateX(-50%);
+      width: min(calc(100% - 24px), 560px);
+      background: rgba(17, 24, 39, 0.88);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 16px;
+      padding: 8px;
       display: grid;
-      grid-template-columns: 1fr;
+      grid-template-columns: 1fr 1fr;
       gap: 8px;
+      z-index: 90;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.52);
+      transition: transform 0.24s ease, opacity 0.2s ease;
     }
 
-    .btn-primary {
+    .floating-bar.is-hidden {
+      transform: translate(-50%, calc(100% + 28px));
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .float-btn-secondary {
+      width: 100%;
+      background: var(--surface-2);
+      color: #e5e7eb;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 11px;
+      padding: 12px 10px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .float-btn-secondary:active {
+      transform: scale(0.98);
+    }
+
+    .float-btn-primary {
       width: 100%;
       background: linear-gradient(135deg, #10b981 0%, #059669 100%);
       color: #032212;
       border: none;
-      border-radius: 12px;
-      padding: 14px 16px;
-      font-size: 15px;
+      border-radius: 11px;
+      padding: 12px 10px;
+      font-size: 13px;
       font-weight: 800;
       cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      box-shadow: 0 6px 20px rgba(16, 185, 129, 0.25);
+      white-space: nowrap;
+      box-shadow: 0 4px 16px rgba(16, 185, 129, 0.28);
     }
 
-    .btn-primary:active {
-      transform: scale(0.985);
-    }
-
-    .btn-secondary {
-      width: 100%;
-      background: var(--surface-2);
-      color: #e5e7eb;
-      border: 1px solid var(--border);
-      border-radius: 11px;
-      padding: 10px 12px;
-      font-size: 13px;
-      font-weight: 600;
-      cursor: pointer;
-    }
-
-    .btn-secondary:active {
+    .float-btn-primary:active {
       transform: scale(0.98);
     }
 
-    /* Collapsible settings */
-    details.advanced {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 10px 12px;
-    }
-
-    details.advanced summary {
-      font-size: 12px;
-      font-weight: 700;
-      color: var(--muted);
-      cursor: pointer;
-      list-style: none;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-    }
-
-    details.advanced summary::-webkit-details-marker {
-      display: none;
-    }
-
     .adv-body {
-      margin-top: 12px;
       display: flex;
       flex-direction: column;
       gap: 10px;
-      padding-top: 10px;
-      border-top: 1px solid var(--border);
     }
 
     .adv-row {
@@ -609,39 +601,13 @@
       margin: 0;
     }
 
-    details.advanced summary .adv-toggle-txt::after {
-      content: "展开 ▾";
-    }
 
-    details.advanced[open] summary .adv-toggle-txt::after {
-      content: "收起 ▴";
-    }
-
-    .btn-save-all {
-      width: 100%;
-      background: rgba(56, 189, 248, 0.15);
-      color: #7dd3fc;
-      border: 1px solid rgba(56, 189, 248, 0.4);
-      border-radius: 12px;
-      padding: 12px 14px;
-      font-size: 14px;
-      font-weight: 800;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-    }
-
-    .btn-save-all:active {
-      transform: scale(0.985);
-    }
 
     /* Toast */
     .toast {
       position: fixed;
       left: 50%;
-      bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+      bottom: calc(84px + env(safe-area-inset-bottom, 0px));
       transform: translateX(-50%) translateY(20px);
       background: rgba(17, 24, 39, 0.96);
       color: #ffffff;
@@ -766,25 +732,12 @@
           <div class="chip-wrap" id="tierChips"></div>
         </div>
 
-        <!-- 4. Export Actions -->
+        <!-- 5. Appearance Settings (Always expanded) -->
         <div class="card">
-          <div class="action-grid">
-            <button type="button" id="btnDownload" class="btn-primary">
-              <span>下载 PNG 成品图</span>
-            </button>
-            <button type="button" id="btnSaveAll" class="btn-save-all">
-              <span>保存所有图片到相册</span>
-            </button>
-            <button type="button" id="btnApplyAll" class="btn-secondary">套用当前标注到全部图片</button>
+          <div class="section-head">
+            <span class="section-title">5. 外观微调</span>
+            <span class="section-sub">更改后自动记住</span>
           </div>
-        </div>
-
-        <!-- Advanced Options (Open by default) -->
-        <details class="advanced" open>
-          <summary>
-            <span>外观微调</span>
-            <span class="adv-toggle-txt"></span>
-          </summary>
           <div class="adv-body">
             <div class="adv-row">
               <span>信息栏位置</span>
@@ -811,9 +764,15 @@
               </div>
             </div>
           </div>
-        </details>
+        </div>
       </section>
     </main>
+  </div>
+
+  <!-- Floating side-by-side action bar -->
+  <div id="floatingBar" class="floating-bar">
+    <button type="button" id="btnApplyAll" class="float-btn-secondary">套用标注到全部</button>
+    <button type="button" id="btnSaveAll" class="float-btn-primary">保存所有图片</button>
   </div>
 
   <!-- Hidden default demo assets for instant first-load preview -->
@@ -932,7 +891,7 @@
         btnAppendMode: document.getElementById("btnAppendMode"),
         btnSavePreset: document.getElementById("btnSavePreset"),
         tierChips: document.getElementById("tierChips"),
-        btnDownload: document.getElementById("btnDownload"),
+        floatingBar: document.getElementById("floatingBar"),
         btnSaveAll: document.getElementById("btnSaveAll"),
         btnApplyAll: document.getElementById("btnApplyAll"),
         barPosToggle: document.getElementById("barPosToggle"),
@@ -1517,17 +1476,19 @@
         showToast(`已将当前标注套用到全部 ${state.items.length} 张图`);
       });
 
-      el.btnDownload.addEventListener("click", async () => {
-        const item = currentItem();
-        if (!item || !item.imgObj) {
-          showToast("请先粘贴或选择一张图片");
-          return;
+      // Floating bar: show when scrolling up (or at top/bottom), hide when scrolling down
+      let lastScrollY = window.scrollY || 0;
+      window.addEventListener("scroll", () => {
+        const curY = Math.max(0, window.scrollY || 0);
+        const dy = curY - lastScrollY;
+        const nearBottom = window.innerHeight + curY >= document.documentElement.scrollHeight - 24;
+        if (curY <= 16 || nearBottom || dy < -6) {
+          el.floatingBar.classList.remove("is-hidden");
+        } else if (dy > 8) {
+          el.floatingBar.classList.add("is-hidden");
         }
-        const canvas = renderItemToCanvas(item);
-        const blob = await canvasToBlob(canvas);
-        triggerDownload(blob, `FC_INFO_${item.name || "leak"}.png`);
-        showToast("已开始下载 PNG 成品图");
-      });
+        lastScrollY = curY;
+      }, { passive: true });
 
       el.btnSaveAll.addEventListener("click", async () => {
         const validItems = state.items.filter((it) => it && it.imgObj);
