@@ -513,6 +513,130 @@
       color: #6ee7b7;
     }
 
+    .empty-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 16px;
+      max-width: 340px;
+      margin-left: auto;
+      margin-right: auto;
+    }
+
+    .empty-btn {
+      border: none;
+      border-radius: 12px;
+      padding: 14px 12px;
+      font-size: 14px;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.12s ease;
+    }
+
+    .empty-btn:active {
+      transform: scale(0.97);
+    }
+
+    .empty-btn-paste {
+      background: rgba(56, 189, 248, 0.16);
+      color: #7dd3fc;
+      border: 1px solid rgba(56, 189, 248, 0.42);
+    }
+
+    .empty-btn-pick {
+      background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+      color: #032212;
+      box-shadow: 0 4px 14px rgba(16, 185, 129, 0.24);
+    }
+
+    .status-custom-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .status-custom-input {
+      width: 100%;
+      background: #0c111b;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      color: #e5e7eb;
+      border-radius: 8px;
+      padding: 6px 9px;
+      font-size: 12px;
+      outline: none;
+    }
+
+    .status-custom-input:focus {
+      border-color: rgba(16, 185, 129, 0.55);
+    }
+
+    .scale-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .num-input-wrap {
+      display: inline-flex;
+      align-items: center;
+      background: #0c111b;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 8px;
+      padding: 4px 7px;
+      gap: 2px;
+    }
+
+    .num-input {
+      width: 44px;
+      background: transparent;
+      border: none;
+      color: #6ee7b7;
+      font-size: 12px;
+      font-weight: 700;
+      text-align: right;
+      outline: none;
+      -moz-appearance: textfield;
+    }
+
+    .num-input::-webkit-outer-spin-button,
+    .num-input::-webkit-inner-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+
+    details.advanced summary .adv-toggle-txt::after {
+      content: "展开 ▾";
+    }
+
+    details.advanced[open] summary .adv-toggle-txt::after {
+      content: "收起 ▴";
+    }
+
+    .btn-save-all {
+      width: 100%;
+      background: rgba(56, 189, 248, 0.15);
+      color: #7dd3fc;
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-size: 14px;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .btn-save-all:active {
+      transform: scale(0.985);
+    }
+
     /* Toast */
     .toast {
       position: fixed;
@@ -559,17 +683,20 @@
         <button type="button" id="btnPickTop" class="upload-btn-top">+ 选图</button>
       </div>
       <input type="file" id="fileInput" class="hidden-input" accept="image/*" multiple />
-      <input type="file" id="logoInput" class="hidden-input" accept="image/*" />
     </header>
 
     <main class="workspace">
       <!-- Preview Column -->
       <section class="card">
         <div class="preview-stage" id="previewStage">
-          <div id="emptyState" style="padding: 36px 20px; text-align: center; cursor: pointer;">
-            <div style="font-size: 32px; margin-bottom: 10px;">🖼️</div>
-            <div style="font-size: 15px; font-weight: 700; color: #f3f4f6; margin-bottom: 6px;">粘贴或选择球员爆料图</div>
-            <div style="font-size: 12px; color: #9ca3af; line-height: 1.6;">在 X 长按图片点「拷贝」，切回来点右上角「粘贴图片」<br/>或直接点此处从相册选图</div>
+          <div id="emptyState" style="padding: 28px 18px; text-align: center; width: 100%;">
+            <div style="font-size: 30px; margin-bottom: 8px;">🖼️</div>
+            <div style="font-size: 15px; font-weight: 700; color: #f3f4f6; margin-bottom: 4px;">粘贴或选择球员爆料图</div>
+            <div style="font-size: 12px; color: #9ca3af; line-height: 1.5;">在 X 长按图片点「拷贝」，切回来直接点下方按钮</div>
+            <div class="empty-actions">
+              <button type="button" id="btnEmptyPaste" class="empty-btn empty-btn-paste">粘贴图片</button>
+              <button type="button" id="btnEmptyPick" class="empty-btn empty-btn-pick">+ 选择图片</button>
+            </div>
           </div>
           <img id="previewImg" class="preview-img" alt="成品预览" style="display: none;" />
         </div>
@@ -597,6 +724,10 @@
               <span class="st-main">非最终数据</span>
               <span class="st-sub">NOT FINAL</span>
             </button>
+          </div>
+          <div class="status-custom-row">
+            <input type="text" id="statusMainInput" class="status-custom-input" placeholder="自定义大标题" value="非最终数据" />
+            <input type="text" id="statusSubInput" class="status-custom-input" placeholder="自定义小标题" value="NOT FINAL" />
           </div>
         </div>
 
@@ -635,41 +766,49 @@
           <div class="chip-wrap" id="tierChips"></div>
         </div>
 
-        <!-- 4. Export Actions (No Share Sheet) -->
+        <!-- 4. Export Actions -->
         <div class="card">
           <div class="action-grid">
             <button type="button" id="btnDownload" class="btn-primary">
               <span>下载 PNG 成品图</span>
             </button>
+            <button type="button" id="btnSaveAll" class="btn-save-all">
+              <span>保存所有图片到相册</span>
+            </button>
             <button type="button" id="btnApplyAll" class="btn-secondary">套用当前标注到全部图片</button>
           </div>
         </div>
 
-        <!-- Advanced Options -->
-        <details class="advanced">
+        <!-- Advanced Options (Open by default) -->
+        <details class="advanced" open>
           <summary>
-            <span>外观微调 &amp; 更换 Logo</span>
-            <span>展开 ▾</span>
+            <span>外观微调</span>
+            <span class="adv-toggle-txt"></span>
           </summary>
           <div class="adv-body">
             <div class="adv-row">
-              <span>顶栏方式</span>
+              <span>信息栏位置</span>
+              <div class="seg-toggle" id="barPosToggle">
+                <button type="button" class="seg-btn active" data-pos="top">顶栏</button>
+                <button type="button" class="seg-btn" data-pos="bottom">底栏</button>
+              </div>
+            </div>
+            <div class="adv-row">
+              <span>叠加方式</span>
               <div class="seg-toggle" id="barModeToggle">
                 <button type="button" class="seg-btn active" data-mode="extend">添加（外扩）</button>
                 <button type="button" class="seg-btn" data-mode="overlay">覆盖原图</button>
               </div>
             </div>
             <div class="adv-row">
-              <span>顶栏高度比例 <b id="barScaleVal" style="color: #6ee7b7; font-weight: 700;">19.5%</b></span>
-              <input type="range" id="barScaleRange" class="range-input" min="10" max="50" step="0.5" value="19.5" />
-            </div>
-            <div class="adv-row">
-              <span>品牌文字</span>
-              <input type="text" id="brandInput" class="text-input" style="max-width: 160px; padding: 6px 10px; font-size: 13px;" value="FC INFO" />
-            </div>
-            <div class="adv-row">
-              <span>更换自定义 Logo</span>
-              <button type="button" id="btnChangeLogo" class="mini-btn" style="padding: 6px 12px;">选择图片</button>
+              <span>高度比例</span>
+              <div class="scale-controls">
+                <input type="range" id="barScaleRange" class="range-input" style="width: 105px;" min="10" max="50" step="0.5" value="19.5" />
+                <label class="num-input-wrap">
+                  <input type="number" id="barScaleInput" class="num-input" min="10" max="50" step="0.5" inputmode="decimal" value="19.5" />
+                  <span style="color: #9ca3af; font-size: 11px;">%</span>
+                </label>
+              </div>
             </div>
           </div>
         </details>
@@ -695,7 +834,8 @@
         { name: "FutScoreboard", defaultTier: "较高" },
         { name: "AsyFutTrader", defaultTier: "较高" },
         { name: "FUTPOLICELEAKS", defaultTier: "较高" },
-        { name: "DetectiveFUT", defaultTier: "较高" }
+        { name: "DetectiveFUT", defaultTier: "较高" },
+        { name: "fifa_romania", defaultTier: "很高" }
       ];
 
       const TIER_OPTIONS = [
@@ -753,20 +893,18 @@
         activeIndex: 0,
         appendMode: false,
         typeAppendMode: false,
+        barPosition: savedSettings.barPosition === "bottom" ? "bottom" : "top",
         barMode: savedSettings.barMode === "overlay" ? "overlay" : "extend",
-        barScalePct: typeof savedSettings.barScalePct === "number" ? savedSettings.barScalePct : 19.5,
-        brandText: typeof savedSettings.brandText === "string" ? savedSettings.brandText : "FC INFO",
-        customLogoDataUrl: typeof savedSettings.customLogoDataUrl === "string" ? savedSettings.customLogoDataUrl : "",
+        barScalePct: typeof savedSettings.barScalePct === "number" ? Math.min(50, Math.max(10, savedSettings.barScalePct)) : 19.5,
         logoImg: null
       };
 
       function persistSettings() {
         try {
           localStorage.setItem(SETTINGS_KEY, JSON.stringify({
+            barPosition: state.barPosition,
             barMode: state.barMode,
-            barScalePct: state.barScalePct,
-            brandText: state.brandText,
-            customLogoDataUrl: state.customLogoDataUrl
+            barScalePct: state.barScalePct
           }));
         } catch (e) {}
       }
@@ -774,14 +912,17 @@
       const el = {
         headerLogo: document.getElementById("headerLogo"),
         emptyState: document.getElementById("emptyState"),
+        btnEmptyPaste: document.getElementById("btnEmptyPaste"),
+        btnEmptyPick: document.getElementById("btnEmptyPick"),
         fileInput: document.getElementById("fileInput"),
-        logoInput: document.getElementById("logoInput"),
         btnPasteClip: document.getElementById("btnPasteClip"),
         btnPickTop: document.getElementById("btnPickTop"),
         previewImg: document.getElementById("previewImg"),
         sizeBadge: document.getElementById("sizeBadge"),
         thumbStrip: document.getElementById("thumbStrip"),
         statusGrid: document.getElementById("statusGrid"),
+        statusMainInput: document.getElementById("statusMainInput"),
+        statusSubInput: document.getElementById("statusSubInput"),
         typeChips: document.getElementById("typeChips"),
         typeInput: document.getElementById("typeInput"),
         btnTypeAppendMode: document.getElementById("btnTypeAppendMode"),
@@ -792,12 +933,12 @@
         btnSavePreset: document.getElementById("btnSavePreset"),
         tierChips: document.getElementById("tierChips"),
         btnDownload: document.getElementById("btnDownload"),
+        btnSaveAll: document.getElementById("btnSaveAll"),
         btnApplyAll: document.getElementById("btnApplyAll"),
+        barPosToggle: document.getElementById("barPosToggle"),
         barModeToggle: document.getElementById("barModeToggle"),
-        barScaleVal: document.getElementById("barScaleVal"),
         barScaleRange: document.getElementById("barScaleRange"),
-        brandInput: document.getElementById("brandInput"),
-        btnChangeLogo: document.getElementById("btnChangeLogo"),
+        barScaleInput: document.getElementById("barScaleInput"),
         workCanvas: document.getElementById("workCanvas"),
         toast: document.getElementById("toast")
       };
@@ -831,7 +972,7 @@
             const item = currentItem();
             if (!item) return;
             if (state.typeAppendMode && item.type.trim() && !item.type.includes(tName)) {
-              item.type = item.type.trim() + "或" + tName;
+              item.type = item.type.trim() + "/" + tName;
             } else {
               item.type = tName;
             }
@@ -932,6 +1073,9 @@
           }
         });
 
+        const st = STATUS_MAP[item.status] || STATUS_MAP.pred;
+        el.statusMainInput.value = item.statusMain !== null && item.statusMain !== undefined ? item.statusMain : st.main;
+        el.statusSubInput.value = item.statusSub !== null && item.statusSub !== undefined ? item.statusSub : st.sub;
         el.typeInput.value = item.type;
         el.sourceInput.value = item.source;
         renderTypeChips();
@@ -974,6 +1118,7 @@
         const accentH = Math.max(5, Math.round(barH * 0.03));
         const usableH = barH - accentH;
         const isOverlay = state.barMode === "overlay";
+        const isBottom = state.barPosition === "bottom";
         const totalH = isOverlay ? H : barH + H;
 
         canvas.width = W;
@@ -982,35 +1127,47 @@
         const st = STATUS_MAP[item.status] || STATUS_MAP.pred;
         const tierMeta = TIER_OPTIONS.find((t) => t.label === item.tier) || { color: "#6ee7b7" };
 
-        // 1. Draw original image first (at y=0 for overlay, or y=barH for extend)
-        ctx.drawImage(img, 0, isOverlay ? 0 : barH, W, H);
+        const imgY = isOverlay ? 0 : (isBottom ? 0 : barH);
+        const barY = isBottom ? (totalH - barH) : 0;
+        const accentY = isBottom ? barY : (barY + barH - accentH);
+        const contentY = isBottom ? (barY + accentH) : barY;
 
-        // 2. Dark top bar background (either above image or covering top of image)
+        // 1. Draw original image
+        ctx.drawImage(img, 0, imgY, W, H);
+
+        // 2. Dark bar background (top or bottom, extend or overlay)
         ctx.fillStyle = "#111827";
-        ctx.fillRect(0, 0, W, barH);
+        ctx.fillRect(0, barY, W, barH);
 
-        // 3. Left Hero Status Block (25% width, balanced for taller 3-line header)
+        // 3. Left Hero Status Block (27% width)
         const heroW = Math.round(W * 0.27);
         ctx.fillStyle = st.bg;
-        ctx.fillRect(0, 0, heroW, barH);
+        ctx.fillRect(0, barY, heroW, barH);
 
-        // Bottom accent strip across full width
+        // Accent strip separating bar from image
         ctx.fillStyle = st.accent;
-        ctx.fillRect(0, barH - accentH, W, accentH);
+        ctx.fillRect(0, accentY, W, accentH);
 
-        // Hero status text
+        // Hero status text (supports temporary custom main/sub overrides)
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
 
-        const heroMainSize = fitFontSize(ctx, st.main, heroW - 26, Math.round(usableH * 0.245), 14, "800");
-        ctx.font = `800 ${heroMainSize}px -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans CJK SC", sans-serif`;
-        ctx.fillStyle = "#ffffff";
-        ctx.fillText(st.main, heroW / 2, usableH * 0.37);
+        const mainText = (item.statusMain !== null && item.statusMain !== undefined ? item.statusMain : st.main).trim();
+        const subText = (item.statusSub !== null && item.statusSub !== undefined ? item.statusSub : st.sub).trim();
 
-        const heroSubSize = fitFontSize(ctx, st.sub, heroW - 24, Math.round(usableH * 0.125), 10, "700");
-        ctx.font = `700 ${heroSubSize}px -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans CJK SC", sans-serif`;
-        ctx.fillStyle = "rgba(255, 255, 255, 0.88)";
-        ctx.fillText(st.sub, heroW / 2, usableH * 0.70);
+        if (mainText) {
+          const heroMainSize = fitFontSize(ctx, mainText, heroW - 26, Math.round(usableH * 0.245), 14, "800");
+          ctx.font = `800 ${heroMainSize}px -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans CJK SC", sans-serif`;
+          ctx.fillStyle = "#ffffff";
+          ctx.fillText(mainText, heroW / 2, contentY + usableH * (subText ? 0.37 : 0.50));
+        }
+
+        if (subText) {
+          const heroSubSize = fitFontSize(ctx, subText, heroW - 24, Math.round(usableH * 0.125), 10, "700");
+          ctx.font = `700 ${heroSubSize}px -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans CJK SC", sans-serif`;
+          ctx.fillStyle = "rgba(255, 255, 255, 0.88)";
+          ctx.fillText(subText, heroW / 2, contentY + usableH * (mainText ? 0.70 : 0.50));
+        }
 
         // 4. Right Brand Block (20% width — vertical stacked style matching FC INFO daily cards)
         const brandZoneW = Math.round(W * 0.20);
@@ -1019,19 +1176,19 @@
         ctx.strokeStyle = "rgba(255, 255, 255, 0.14)";
         ctx.lineWidth = Math.max(2, Math.round(W * 0.002));
         ctx.beginPath();
-        ctx.moveTo(divX, Math.round(usableH * 0.18));
-        ctx.lineTo(divX, Math.round(usableH * 0.82));
+        ctx.moveTo(divX, Math.round(contentY + usableH * 0.18));
+        ctx.lineTo(divX, Math.round(contentY + usableH * 0.82));
         ctx.stroke();
 
         const brandCenterX = divX + brandZoneW / 2;
         const logoSize = Math.round(Math.min(usableH * 0.46, brandZoneW * 0.44));
-        const brandStr = (state.brandText || "FC INFO").trim();
+        const brandStr = "FC INFO";
         const brandFont = Math.max(12, Math.round(logoSize * 0.235));
         const tracking = Math.max(1.5, Math.round(brandFont * 0.14));
         const gapY = Math.round(logoSize * 0.18);
         const stackH = logoSize + gapY + brandFont;
         const logoX = Math.round(brandCenterX - logoSize / 2);
-        const logoY = Math.round((usableH - stackH) / 2);
+        const logoY = Math.round(contentY + (usableH - stackH) / 2);
 
         if (state.logoImg && state.logoImg.complete && state.logoImg.naturalWidth > 0) {
           ctx.save();
@@ -1058,7 +1215,7 @@
           curTx += ctx.measureText(ch).width + tracking;
         });
 
-        // 5. Middle Three-Line Metadata (54% width, generous height & crisp large typography)
+        // 5. Middle Three-Line Metadata (53% width, generous height & crisp large typography)
         const midPadX = Math.round(W * 0.026);
         const mx = heroW + midPadX;
         const midMaxW = divX - mx - midPadX;
@@ -1067,7 +1224,7 @@
         const valMaxSize = Math.round(Math.min(usableH * 0.168, W * 0.033));
 
         // Line 1: Type (Highlighted sky-blue bold)
-        const y1 = usableH * 0.22;
+        const y1 = contentY + usableH * 0.22;
         ctx.font = `500 ${lblSize}px -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans CJK SC", sans-serif`;
         ctx.fillStyle = "#9ca3af";
         const typeLbl = "类型：";
@@ -1081,7 +1238,7 @@
         ctx.fillText(typeVal, mx + typeLblW, y1);
 
         // Line 2: Source
-        const y2 = usableH * 0.50;
+        const y2 = contentY + usableH * 0.50;
         ctx.font = `500 ${lblSize}px -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans CJK SC", sans-serif`;
         ctx.fillStyle = "#9ca3af";
         const srcLbl = "来源：";
@@ -1095,7 +1252,7 @@
         ctx.fillText(srcVal, mx + srcLblW, y2);
 
         // Line 3: Reliability
-        const y3 = usableH * 0.78;
+        const y3 = contentY + usableH * 0.78;
         ctx.font = `500 ${lblSize}px -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans CJK SC", sans-serif`;
         ctx.fillStyle = "#9ca3af";
         const tierLbl = "可信度：";
@@ -1145,6 +1302,8 @@
             srcUrl: url,
             imgObj,
             status: prev ? prev.status : "pred",
+            statusMain: prev ? prev.statusMain : null,
+            statusSub: prev ? prev.statusSub : null,
             type: prev ? prev.type : "卡池",
             source: prev ? prev.source : "FutSheriff",
             tier: prev ? prev.tier : "很高"
@@ -1171,6 +1330,8 @@
             srcUrl: url,
             imgObj,
             status: prev ? prev.status : "pred",
+            statusMain: prev ? prev.statusMain : null,
+            statusSub: prev ? prev.statusSub : null,
             type: prev ? prev.type : "卡池",
             source: prev ? prev.source : "FutSheriff",
             tier: prev ? prev.tier : "很高"
@@ -1223,8 +1384,9 @@
 
       // Event bindings
       el.btnPasteClip.addEventListener("click", pasteFromClipboard);
+      el.btnEmptyPaste.addEventListener("click", pasteFromClipboard);
       el.btnPickTop.addEventListener("click", () => el.fileInput.click());
-      el.emptyState.addEventListener("click", () => el.fileInput.click());
+      el.btnEmptyPick.addEventListener("click", () => el.fileInput.click());
       el.fileInput.addEventListener("change", (e) => {
         handleFiles(e.target.files);
         e.target.value = "";
@@ -1251,9 +1413,25 @@
           const item = currentItem();
           if (!item) return;
           item.status = btn.dataset.status;
+          item.statusMain = null;
+          item.statusSub = null;
           syncControls();
           renderCanvas();
         });
+      });
+
+      el.statusMainInput.addEventListener("input", () => {
+        const item = currentItem();
+        if (!item) return;
+        item.statusMain = el.statusMainInput.value;
+        renderCanvas();
+      });
+
+      el.statusSubInput.addEventListener("input", () => {
+        const item = currentItem();
+        if (!item) return;
+        item.statusSub = el.statusSubInput.value;
+        renderCanvas();
       });
 
       el.typeInput.addEventListener("input", () => {
@@ -1266,7 +1444,7 @@
 
       el.btnTypeAppendMode.addEventListener("click", () => {
         state.typeAppendMode = !state.typeAppendMode;
-        el.btnTypeAppendMode.textContent = state.typeAppendMode ? "拼接模式：开 (或)" : "拼接模式：关";
+        el.btnTypeAppendMode.textContent = state.typeAppendMode ? "拼接模式：开 (/)" : "拼接模式：关";
         el.btnTypeAppendMode.classList.toggle("active", state.typeAppendMode);
       });
 
@@ -1330,6 +1508,8 @@
         }
         state.items.forEach((it) => {
           it.status = cur.status;
+          it.statusMain = cur.statusMain;
+          it.statusSub = cur.statusSub;
           it.type = cur.type;
           it.source = cur.source;
           it.tier = cur.tier;
@@ -1349,14 +1529,67 @@
         showToast("已开始下载 PNG 成品图");
       });
 
+      el.btnSaveAll.addEventListener("click", async () => {
+        const validItems = state.items.filter((it) => it && it.imgObj);
+        if (!validItems.length) {
+          showToast("请先粘贴或选择图片");
+          return;
+        }
+        const files = [];
+        for (let i = 0; i < validItems.length; i++) {
+          const it = validItems[i];
+          const canvas = renderItemToCanvas(it);
+          const blob = await canvasToBlob(canvas);
+          if (blob) {
+            const fname = `FC_INFO_${it.name || `leak_${i + 1}`}.png`;
+            files.push(new File([blob], fname, { type: "image/png" }));
+          }
+        }
+        // Restore active item preview canvas after batch rendering
+        renderCanvas();
+
+        if (!files.length) return;
+
+        // On iOS Safari / PWA, Web Share API with files shows native "Save X Images" to Photos
+        if (navigator.share && navigator.canShare && navigator.canShare({ files })) {
+          try {
+            await navigator.share({ files });
+            showToast(`已导出 ${files.length} 张图片`);
+            return;
+          } catch (err) {
+            if (err && err.name === "AbortError") return;
+          }
+        }
+
+        // Desktop / fallback: download each PNG sequentially
+        for (let i = 0; i < files.length; i++) {
+          triggerDownload(files[i], files[i].name);
+          if (i < files.length - 1) {
+            await new Promise((r) => setTimeout(r, 280));
+          }
+        }
+        showToast(`已开始保存全部 ${files.length} 张 PNG`);
+      });
+
       function syncAdvancedControls() {
+        el.barPosToggle.querySelectorAll(".seg-btn").forEach((b) => {
+          b.classList.toggle("active", b.dataset.pos === state.barPosition);
+        });
         el.barModeToggle.querySelectorAll(".seg-btn").forEach((b) => {
           b.classList.toggle("active", b.dataset.mode === state.barMode);
         });
         el.barScaleRange.value = String(state.barScalePct);
-        el.barScaleVal.textContent = `${state.barScalePct}%`;
-        el.brandInput.value = state.brandText;
+        el.barScaleInput.value = String(state.barScalePct);
       }
+
+      el.barPosToggle.querySelectorAll(".seg-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.barPosition = btn.dataset.pos === "bottom" ? "bottom" : "top";
+          syncAdvancedControls();
+          persistSettings();
+          renderCanvas();
+        });
+      });
 
       el.barModeToggle.querySelectorAll(".seg-btn").forEach((btn) => {
         btn.addEventListener("click", () => {
@@ -1369,37 +1602,31 @@
 
       el.barScaleRange.addEventListener("input", () => {
         state.barScalePct = parseFloat(el.barScaleRange.value);
-        el.barScaleVal.textContent = `${state.barScalePct}%`;
+        el.barScaleInput.value = String(state.barScalePct);
         persistSettings();
         renderCanvas();
       });
 
-      el.brandInput.addEventListener("input", () => {
-        state.brandText = el.brandInput.value;
+      el.barScaleInput.addEventListener("input", () => {
+        const val = parseFloat(el.barScaleInput.value);
+        if (!Number.isFinite(val)) return;
+        const clamped = Math.min(50, Math.max(10, val));
+        state.barScalePct = clamped;
+        el.barScaleRange.value = String(clamped);
         persistSettings();
         renderCanvas();
       });
 
-      el.btnChangeLogo.addEventListener("click", () => el.logoInput.click());
-      el.logoInput.addEventListener("change", async (e) => {
-        const f = e.target.files[0];
-        if (!f) return;
-        const url = URL.createObjectURL(f);
-        const loaded = await loadImageFromUrl(url);
-        // Compress custom logo to 200x200 data URL so it persists cleanly in localStorage
-        const tmp = document.createElement("canvas");
-        tmp.width = 200;
-        tmp.height = 200;
-        tmp.getContext("2d").drawImage(loaded, 0, 0, 200, 200);
-        const dataUrl = tmp.toDataURL("image/png");
-        state.customLogoDataUrl = dataUrl;
-        state.logoImg = await loadImageFromUrl(dataUrl);
-        el.headerLogo.src = dataUrl;
+      el.barScaleInput.addEventListener("change", () => {
+        const val = parseFloat(el.barScaleInput.value);
+        const clamped = Number.isFinite(val) ? Math.min(50, Math.max(10, val)) : 19.5;
+        state.barScalePct = clamped;
+        el.barScaleInput.value = String(clamped);
+        el.barScaleRange.value = String(clamped);
         persistSettings();
         renderCanvas();
-        showToast("已更换并记住自定义 Logo");
-        e.target.value = "";
       });
+
 
       // Load image passed from iOS Shortcuts via URL hash: #img=<base64>
       async function loadImageFromHash() {
@@ -1433,6 +1660,8 @@
               srcUrl: dataUrl,
               imgObj,
               status: prev ? prev.status : "pred",
+              statusMain: prev ? prev.statusMain : null,
+              statusSub: prev ? prev.statusSub : null,
               type: prev ? prev.type : "卡池",
               source: prev ? prev.source : "FutSheriff",
               tier: prev ? prev.tier : "很高"
@@ -1454,13 +1683,10 @@
         }
       }
 
-      // Init with embedded real logo (or remembered custom logo) and saved settings
+      // Init with embedded real logo and saved settings
       async function init() {
         syncAdvancedControls();
         try {
-          if (state.customLogoDataUrl) {
-            el.headerLogo.src = state.customLogoDataUrl;
-          }
           state.logoImg = await loadImageFromUrl(el.headerLogo.src);
         } catch (e) {}
         // Pre-initialize default metadata so buttons highlight cleanly before first image
@@ -1470,6 +1696,8 @@
             srcUrl: "",
             imgObj: null,
             status: "pred",
+            statusMain: null,
+            statusSub: null,
             type: "卡池",
             source: "FutSheriff",
             tier: "很高"
